@@ -1,23 +1,47 @@
+from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 from typing import List, Dict
+import warnings
 import joblib
 import os
 import pandas as pd
+from sklearn.exceptions import InconsistentVersionWarning
 
-app = FastAPI(title="EduTrack ML Service", version="1.0.0")
+from train import train_model
 
-model_path = os.path.join("models", "score_predictor.joblib")
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+model_path = os.path.join(BASE_DIR, "models", "score_predictor.joblib")
 model = None
 
-@app.on_event("startup")
-def load_model():
+def load_or_train_model():
     global model
     if os.path.exists(model_path):
-        model = joblib.load(model_path)
-        print("Model loaded successfully.")
+        try:
+            with warnings.catch_warnings():
+                warnings.simplefilter("error", InconsistentVersionWarning)
+                model = joblib.load(model_path)
+            print("Model loaded successfully.")
+            return
+        except Exception as exc:
+            print(f"Model at {model_path} could not be loaded cleanly ({exc}); retraining...")
     else:
-        print(f"WARNING: Model file not found at {model_path}. Please run train.py first.")
+        print(f"Model file not found at {model_path}; training fresh model...")
+
+    model = train_model()
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    load_or_train_model()
+    yield
+
+app = FastAPI(title="EduTrack ML Service", version="1.0.0", lifespan=lifespan)
+
+@app.get("/health")
+def health():
+    if model is None:
+        raise HTTPException(status_code=503, detail="ML Model is not loaded.")
+    return {"status": "UP", "modelLoaded": True, "modelType": type(model).__name__}
 
 class ActivityData(BaseModel):
     category: str
