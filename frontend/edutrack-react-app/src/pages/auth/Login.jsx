@@ -191,6 +191,13 @@ export default function Login() {
             >
               {isLoading ? 'Signing in...' : 'Sign in'}
             </Button>
+
+            <div className="text-center mt-2">
+              <span className="text-sm text-slate-500 dark:text-slate-400">New student? </span>
+              <Link to="/register" className="text-sm font-bold text-indigo-600 hover:text-indigo-700 dark:text-indigo-400 dark:hover:text-indigo-300 transition-colors">
+                Create account
+              </Link>
+            </div>
           </form>
 
         </div>

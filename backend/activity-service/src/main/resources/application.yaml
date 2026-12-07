@@ -4,15 +4,22 @@ spring:
 
   data:
     mongodb:
-      uri: mongodb://localhost:27017/test
+      uri: ${MONGODB_URI:mongodb://localhost:27017/edutrack}
 
 server:
-  port: 8082
+  port: ${ACTIVITY_SERVICE_PORT:8082}
 
 eureka:
   client:
     service-url:
-      defaultZone: http://localhost:8761/eureka
+      defaultZone: ${EUREKA_URI:http://localhost:8761/eureka}
+
+ml:
+  service:
+    url: ${ML_SERVICE_URL:http://localhost:8000}
+
+file:
+  upload-dir: ${FILE_UPLOAD_DIR:uploads}
 
 management:
   endpoints:
