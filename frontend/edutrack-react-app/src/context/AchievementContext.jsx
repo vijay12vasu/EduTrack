@@ -152,14 +152,16 @@ export function AchievementProvider({ children }) {
   const uploadFile = async (file) => {
     if (!token) return null
 
-    // Client-side validation
+    // Client-side validation aligned with FileController (PDF, JPG, JPEG, PNG; max 5MB)
     const allowedTypes = ['application/pdf', 'image/jpeg', 'image/png', 'image/jpg']
-    if (!allowedTypes.includes(file.type)) {
-      throw new Error(`Unsupported file type: ${file.type}. Only PDF, JPG, and PNG are allowed.`)
+    const ext = file.name?.split('.').pop()?.toLowerCase()
+    const allowedExts = ['pdf', 'jpg', 'jpeg', 'png']
+    if (!allowedTypes.includes(file.type) || !allowedExts.includes(ext)) {
+      throw new Error(`Unsupported file type (${file.type || ext}). Only PDF, JPG, and PNG are allowed.`)
     }
-    const maxSize = 10 * 1024 * 1024 // 10MB
+    const maxSize = 5 * 1024 * 1024 // 5MB
     if (file.size > maxSize) {
-      throw new Error(`File too large (${(file.size / 1024 / 1024).toFixed(1)}MB). Maximum size is 10MB.`)
+      throw new Error(`File too large (${(file.size / 1024 / 1024).toFixed(1)}MB). Maximum size is 5MB.`)
     }
 
     const formData = new FormData()

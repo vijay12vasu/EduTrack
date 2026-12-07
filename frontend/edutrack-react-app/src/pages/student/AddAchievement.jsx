@@ -77,7 +77,7 @@ export default function AddAchievement() {
       if (editActivity) {
         await updateAchievement(editActivity.id, payload)
         addToast('Achievement successfully updated and resubmitted for verification.', 'success', 5000)
-        navigate('/student/activities')
+        navigate('/student/my-activities')
       } else {
         await addAchievement(payload)
         resetForm()
@@ -187,7 +187,7 @@ export default function AddAchievement() {
               ) : (
                 <div className="mt-2">
          <span className="block text-sm font-bold text-slate-700 dark:text-slate-300 ">Click to upload or drag & drop</span>
-                  <span className="block text-xs font-medium text-slate-400 mt-1">PDF, JPG, or PNG (Max 10MB)</span>
+                  <span className="block text-xs font-medium text-slate-400 mt-1">PDF, JPG, or PNG (Max 5MB)</span>
                 </div>
               )}
 
