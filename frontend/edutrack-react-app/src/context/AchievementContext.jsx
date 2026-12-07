@@ -60,13 +60,8 @@ export function AchievementProvider({ children }) {
         const getList = (d) => Array.isArray(d) ? d : (d && typeof d === 'object' ? (d.content || d.data || d.activities || d.myActivities || []) : [])
         setAchievements(getList(data).map(mapActivity))
       } else if (role === 'employer') {
-        const res = await fetch('/api/activities/admin?status=VERIFIED', {
-          headers: { Authorization: `Bearer ${token}` },
-          cache: 'no-store'
-        })
-        const data = res.ok ? await res.json() : []
-        const getList = (d) => Array.isArray(d) ? d : (d && typeof d === 'object' ? (d.content || d.data || d.activities || d.myActivities || []) : [])
-        setAchievements(getList(data).map(mapActivity))
+        // Employers query /api/activities/employer/profiles directly with zero PII exposure
+        setAchievements([])
       } else {
         // student
         const res = await fetch('/api/activities/me', {

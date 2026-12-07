@@ -1,6 +1,8 @@
 package com.edutrack.activityservice.service;
 
 import java.io.ByteArrayOutputStream;
+import java.time.LocalDate;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -260,10 +262,31 @@ public class ReportService {
      * detailed activity log to the 500 most recent items.
      */
     public byte[] generateAdminReportPdf() {
-        long totalActivities = activityRepository.count();
-        long verified = activityRepository.countByStatus(ActivityStatus.VERIFIED);
-        long pending = activityRepository.countByStatus(ActivityStatus.PENDING);
-        
+        return generateAdminReportPdf("naac", null, null);
+    }
+
+    public byte[] generateAdminReportPdf(String type, LocalDate from, LocalDate to) {
+        String normalizedType = (type == null || type.isBlank()) ? "naac" : type.trim().toLowerCase();
+        List<Activity> filtered = activityRepository.findAll().stream()
+                .filter(a -> from == null || (a.getActivityDate() != null && !a.getActivityDate().isBefore(from)))
+                .filter(a -> to == null || (a.getActivityDate() != null && !a.getActivityDate().isAfter(to)))
+                .sorted(Comparator.comparing(Activity::getCreatedAt, Comparator.nullsLast(Comparator.naturalOrder())).reversed())
+                .toList();
+
+        long totalActivities = filtered.size();
+        long verified = filtered.stream().filter(a -> a.getStatus() == ActivityStatus.VERIFIED).count();
+        long pending = filtered.stream().filter(a -> a.getStatus() == ActivityStatus.PENDING).count();
+        long rejected = filtered.stream().filter(a -> a.getStatus() == ActivityStatus.REJECTED).count();
+
+        String reportTitle = switch (normalizedType) {
+            case "nba" -> "Institutional Verification Summary Report (NBA)";
+            case "custom" -> "Custom Institutional Activity Ledger Export";
+            default -> "Organization-Wide Activity Report (NAAC)";
+        };
+        String rangeLabel = (from == null && to == null)
+                ? "All Dates"
+                : (from != null ? from.toString() : "Start") + " to " + (to != null ? to.toString() : "Present");
+
         try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             Document document = new Document();
             PdfWriter.getInstance(document, out);
@@ -273,46 +296,66 @@ public class ReportService {
             Font headerFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 12);
             Font bodyFont = FontFactory.getFont(FontFactory.HELVETICA, 11);
 
-            Paragraph title = new Paragraph("Organization-Wide Activity Report", titleFont);
+            Paragraph title = new Paragraph(reportTitle, titleFont);
             title.setAlignment(Paragraph.ALIGN_CENTER);
             title.setSpacingAfter(20);
             document.add(title);
 
-            document.add(new Paragraph("Date Generated: " + java.time.LocalDate.now().toString(), bodyFont));
+            document.add(new Paragraph("Date Generated: " + LocalDate.now(), bodyFont));
+            document.add(new Paragraph("Report Type: " + normalizedType.toUpperCase(), bodyFont));
+            document.add(new Paragraph("Date Range: " + rangeLabel, bodyFont));
             document.add(new Paragraph("Total Activities Logged: " + totalActivities, bodyFont));
             document.add(new Paragraph("Total Verified: " + verified, bodyFont));
             document.add(new Paragraph("Total Pending: " + pending, bodyFont));
+            document.add(new Paragraph("Total Rejected: " + rejected, bodyFont));
             document.add(new Paragraph(" "));
 
-            document.add(new Paragraph("Recent Verified Activities (Max 50)", headerFont));
-            document.add(new Paragraph(" "));
-
-            // Fetch only top 50 recent verified activities directly via repository to prevent memory exhaustion
-            // For now, we reuse findAll and stream to limit, but ideally this is a Pageable query.
-            List<Activity> all = activityRepository.findAll();
-            List<Activity> recentVerified = all.stream()
-                .filter(a -> a.getStatus() == ActivityStatus.VERIFIED)
-                .sorted((a1, a2) -> a2.getCreatedAt().compareTo(a1.getCreatedAt()))
-                .limit(50)
-                .toList();
-
-            if (recentVerified.isEmpty()) {
-                document.add(new Paragraph("No verified activities found.", bodyFont));
-            } else {
-                PdfPTable table = new PdfPTable(4);
-                table.setWidthPercentage(100);
-                table.setWidths(new float[]{2f, 3f, 2f, 2f});
-
-                addTableHeader(table, headerFont, "Student Name", "Title", "Category", "Verified By");
-
-                for (Activity a : recentVerified) {
-                    table.addCell(new Phrase(a.getStudentName() != null ? a.getStudentName() : "Unknown", bodyFont));
-                    table.addCell(new Phrase(a.getTitle(), bodyFont));
-                    table.addCell(new Phrase(a.getCategory(), bodyFont));
-                    table.addCell(new Phrase(a.getVerifierName() != null ? a.getVerifierName() : "-", bodyFont));
+            if ("custom".equals(normalizedType)) {
+                document.add(new Paragraph("Filtered Activity Ledger (Max 100)", headerFont));
+                document.add(new Paragraph(" "));
+                List<Activity> rows = filtered.stream().limit(100).toList();
+                if (rows.isEmpty()) {
+                    document.add(new Paragraph("No activities found in the selected range.", bodyFont));
+                } else {
+                    PdfPTable table = new PdfPTable(5);
+                    table.setWidthPercentage(100);
+                    table.setWidths(new float[]{2f, 3f, 2f, 1.5f, 2f});
+                    addTableHeader(table, headerFont, "Student", "Title", "Category", "Status", "Verifier");
+                    for (Activity a : rows) {
+                        table.addCell(new Phrase(a.getStudentName() != null ? a.getStudentName() : "Unknown", bodyFont));
+                        table.addCell(new Phrase(a.getTitle(), bodyFont));
+                        table.addCell(new Phrase(a.getCategory(), bodyFont));
+                        table.addCell(new Phrase(a.getStatus().name(), bodyFont));
+                        table.addCell(new Phrase(a.getVerifierName() != null ? a.getVerifierName() : "-", bodyFont));
+                    }
+                    document.add(table);
                 }
+            } else {
+                List<Activity> recentVerified = filtered.stream()
+                        .filter(a -> a.getStatus() == ActivityStatus.VERIFIED)
+                        .limit(50)
+                        .toList();
+                String sectionTitle = "nba".equals(normalizedType)
+                        ? "NBA Outcomes — Verified Activities (Max 50)"
+                        : "NAAC Criteria — Verified Activities (Max 50)";
+                document.add(new Paragraph(sectionTitle, headerFont));
+                document.add(new Paragraph(" "));
 
-                document.add(table);
+                if (recentVerified.isEmpty()) {
+                    document.add(new Paragraph("No verified activities found in the selected range.", bodyFont));
+                } else {
+                    PdfPTable table = new PdfPTable(4);
+                    table.setWidthPercentage(100);
+                    table.setWidths(new float[]{2f, 3f, 2f, 2f});
+                    addTableHeader(table, headerFont, "Student Name", "Title", "Category", "Verified By");
+                    for (Activity a : recentVerified) {
+                        table.addCell(new Phrase(a.getStudentName() != null ? a.getStudentName() : "Unknown", bodyFont));
+                        table.addCell(new Phrase(a.getTitle(), bodyFont));
+                        table.addCell(new Phrase(a.getCategory(), bodyFont));
+                        table.addCell(new Phrase(a.getVerifierName() != null ? a.getVerifierName() : "-", bodyFont));
+                    }
+                    document.add(table);
+                }
             }
 
             document.close();

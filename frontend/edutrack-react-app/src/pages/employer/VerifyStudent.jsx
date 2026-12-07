@@ -1,20 +1,36 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import DashboardLayout from '../../layouts/DashboardLayout'
 import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
 import { Input } from '../../components/ui/Input'
-import { useAchievements } from '../../context/AchievementContext'
 import { useAuth } from '../../context/AuthContext'
 import { Search, UserCheck, Download, Award, BrainCircuit, ShieldCheck, User } from 'lucide-react'
 
 export default function VerifyStudent() {
-  const { achievements, getCertificateUrl } = useAchievements()
   const { token } = useAuth()
+  const [profiles, setProfiles] = useState([])
   const [query, setQuery] = useState('')
   const [result, setResult] = useState(null)
   const [error, setError] = useState('')
   const [loadingScore, setLoadingScore] = useState(false)
   const [showFullProfile, setShowFullProfile] = useState(false)
+
+  useEffect(() => {
+    if (!token) return
+    let cancelled = false
+    fetch('/api/activities/employer/profiles', {
+      headers: { Authorization: `Bearer ${token}` },
+      cache: 'no-store'
+    })
+      .then(res => (res.ok ? res.json() : []))
+      .then(data => {
+        if (!cancelled) setProfiles(Array.isArray(data) ? data : [])
+      })
+      .catch(() => {
+        if (!cancelled) setProfiles([])
+      })
+    return () => { cancelled = true }
+  }, [token])
 
   const handleSearch = async (e) => {
     e.preventDefault()
@@ -24,45 +40,50 @@ export default function VerifyStudent() {
 
     if (!query.trim()) return
 
-    // Search through verified achievements for the student
-    const studentActs = achievements.filter(
-      a => a.studentName && a.studentName.toLowerCase().includes(query.trim().toLowerCase())
+    const match = profiles.find(
+      p => p.fullName && p.fullName.toLowerCase().includes(query.trim().toLowerCase())
     )
 
-    if (studentActs.length === 0) {
+    if (!match?.profileReference) {
       setError('No verified profile found for this student. They may not exist or have no approved records.')
       return
     }
 
-    const first = studentActs[0]
-    const profileReference = first.id
-    
-    let aiScore = 0
-    if (profileReference) {
-       setLoadingScore(true)
-       try {
-         const res = await fetch(`/api/activities/employer/profiles/${encodeURIComponent(profileReference)}/score`, {
-           headers: { Authorization: `Bearer ${token}` }
-         })
-         if (res.ok) {
-            const data = await res.json()
-            aiScore = data.overallScore || 0
-         }
-       } catch (err) {
-         console.error(err)
-       } finally {
-         setLoadingScore(false)
-       }
-    }
+    const encodedRef = encodeURIComponent(match.profileReference)
+    setLoadingScore(true)
+    try {
+      const [profileRes, scoreRes] = await Promise.all([
+        fetch(`/api/activities/employer/profiles/${encodedRef}`, {
+          headers: { Authorization: `Bearer ${token}` },
+          cache: 'no-store'
+        }),
+        fetch(`/api/activities/employer/profiles/${encodedRef}/score`, {
+          headers: { Authorization: `Bearer ${token}` },
+          cache: 'no-store'
+        })
+      ])
 
-    setResult({
-      name: first.studentName || 'Unknown Name',
-      institution: 'EduTrack Institution',
-      verifiedActivities: studentActs.length,
-      activitiesList: studentActs,
-      aiScore: aiScore,
-      latestCertificate: studentActs.find(a => a.certificate)?.certificate
-    })
+      if (!profileRes.ok) {
+        throw new Error('Unable to load verified student profile.')
+      }
+
+      const profileData = await profileRes.json()
+      const verifiedList = Array.isArray(profileData.verifiedAchievements) ? profileData.verifiedAchievements : []
+      const scoreData = scoreRes.ok ? await scoreRes.json() : null
+
+      setResult({
+        name: profileData.fullName || match.fullName || 'Student',
+        institution: 'EduTrack Institution',
+        verifiedActivities: verifiedList.length,
+        activitiesList: verifiedList,
+        aiScore: scoreData?.overallScore ?? 0,
+        latestCertificate: verifiedList.find(a => a.certificateReference)?.certificateReference
+      })
+    } catch (err) {
+      setError(err.message || 'Unable to verify student records.')
+    } finally {
+      setLoadingScore(false)
+    }
   }
 
   const handleDownload = async () => {
@@ -200,7 +221,7 @@ export default function VerifyStudent() {
                         {act.category}
                       </span>
                     </td>
-                    <td className="px-6 py-4 text-slate-500">{new Date(act.date).toLocaleDateString()}</td>
+                    <td className="px-6 py-4 text-slate-500">{new Date(act.activityDate || act.date).toLocaleDateString()}</td>
                     <td className="px-6 py-4">
                       <span className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400 border border-emerald-100/50 dark:border-emerald-500/20">
                         VERIFIED
