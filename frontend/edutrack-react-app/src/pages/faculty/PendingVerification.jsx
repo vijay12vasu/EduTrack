@@ -244,7 +244,7 @@ export default function FacultyVerification() {
         </div>
       )}
       
-      <Modal isOpen={rejectModalOpen} onClose={() => setRejectModalOpen(false)} title="Reject Verification">
+      <Modal open={rejectModalOpen} onClose={() => setRejectModalOpen(false)} title="Reject Verification">
         <p className="text-sm text-slate-600 dark:text-slate-400 mb-4">
           Please provide a reason for rejecting this achievement. This helps the student understand what needs to be fixed.
         </p>

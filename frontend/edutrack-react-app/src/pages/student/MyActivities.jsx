@@ -243,7 +243,7 @@ export default function MyActivities() {
                         <Button
                           variant="ghost"
                           size="sm"
-                          onClick={() => navigate('/student/add', { state: { editActivity: a } })}
+                          onClick={() => navigate('/student/add-achievement', { state: { editActivity: a } })}
                           className="py-1 px-3 h-auto text-indigo-600 dark:text-indigo-400"
                         >
                           Edit
@@ -262,7 +262,7 @@ export default function MyActivities() {
                         <Button
                           variant="primary"
                           size="sm"
-                          onClick={() => navigate('/student/add', { state: { editActivity: a } })}
+                          onClick={() => navigate('/student/add-achievement', { state: { editActivity: a } })}
                           className="py-1 px-3 h-auto bg-indigo-600 hover:bg-indigo-700 text-white"
                         >
                           Resubmit

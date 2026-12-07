@@ -1,33 +1,35 @@
-import { createContext, useContext, useMemo, useState, useEffect, useCallback } from 'react'
+import { createContext, useContext, useMemo, useState, useCallback } from 'react'
 
 const AuthContext = createContext(null)
 
 const STORAGE_KEY_TOKEN = 'edutrack_token'
 const STORAGE_KEY_USER = 'edutrack_user'
 
-export function AuthProvider({ children }) {
-  const [role, setRole] = useState(null)
-  const [token, setToken] = useState(null)
-  const [user, setUser] = useState(null)
-  const [loading, setLoading] = useState(true)
-
-  // Restore session from localStorage on mount
-  useEffect(() => {
-    try {
-      const savedToken = localStorage.getItem(STORAGE_KEY_TOKEN)
-      const savedUser = localStorage.getItem(STORAGE_KEY_USER)
-      if (savedToken && savedUser) {
-        const parsed = JSON.parse(savedUser)
-        setToken(savedToken)
-        setUser(parsed)
-        setRole(parsed.role?.toLowerCase() || null)
+function readStoredSession() {
+  try {
+    const savedToken = localStorage.getItem(STORAGE_KEY_TOKEN)
+    const savedUser = localStorage.getItem(STORAGE_KEY_USER)
+    if (savedToken && savedUser) {
+      const parsed = JSON.parse(savedUser)
+      return {
+        token: savedToken,
+        user: parsed,
+        role: parsed.role?.toLowerCase() || null
       }
-    } catch {
-      localStorage.removeItem(STORAGE_KEY_TOKEN)
-      localStorage.removeItem(STORAGE_KEY_USER)
     }
-    setLoading(false)
-  }, [])
+  } catch {
+    localStorage.removeItem(STORAGE_KEY_TOKEN)
+    localStorage.removeItem(STORAGE_KEY_USER)
+  }
+  return { token: null, user: null, role: null }
+}
+
+export function AuthProvider({ children }) {
+  const initial = readStoredSession()
+  const [role, setRole] = useState(initial.role)
+  const [token, setToken] = useState(initial.token)
+  const [user, setUser] = useState(initial.user)
+  const [loading] = useState(false)
 
   const login = useCallback(async (email, password) => {
     const res = await fetch('/api/auth/login', {

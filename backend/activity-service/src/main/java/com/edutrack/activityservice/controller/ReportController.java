@@ -1,5 +1,8 @@
 package com.edutrack.activityservice.controller;
 
+import java.time.LocalDate;
+
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -8,6 +11,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.edutrack.activityservice.domain.Activity;
@@ -57,8 +61,8 @@ public class ReportController {
     }
 
     @GetMapping("/student/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'FACULTY', 'EMPLOYER')")
-    @Operation(summary = "Generate PDF report for a specific student (For Admin/Faculty/Employer)")
+    @PreAuthorize("hasAnyRole('ADMIN', 'FACULTY')")
+    @Operation(summary = "Generate PDF report for a specific student (For Admin/Faculty)")
     public ResponseEntity<byte[]> getStudentReport(@PathVariable String id) {
         // Find one activity to get the student's name and email for the report headers
         // Realistically we'd query user-service, but since activity stores denormalized studentName/Email, we can use it.
@@ -100,13 +104,18 @@ public class ReportController {
 
     @GetMapping("/admin")
     @PreAuthorize("hasAuthority('ROLE_ADMIN')")
-    @Operation(summary = "Generate Org-Wide PDF report")
-    public ResponseEntity<byte[]> getAdminReport() {
-        byte[] pdf = reportService.generateAdminReportPdf();
+    @Operation(summary = "Generate Org-Wide PDF report with optional type (naac/nba/custom) and date range")
+    public ResponseEntity<byte[]> getAdminReport(
+            @RequestParam(defaultValue = "naac") String type,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        byte[] pdf = reportService.generateAdminReportPdf(type, from, to);
 
+        String safeType = type.replaceAll("[^a-zA-Z0-9_-]", "");
+        if (safeType.isEmpty()) safeType = "naac";
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_PDF);
-        headers.setContentDispositionFormData("filename", "Admin_Report.pdf");
+        headers.setContentDispositionFormData("filename", "Admin_Report_" + safeType + ".pdf");
 
         return ResponseEntity.ok()
                 .headers(headers)

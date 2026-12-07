@@ -32,7 +32,7 @@ public class AiController {
     }
 
     @GetMapping("/score/{studentId}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'FACULTY', 'EMPLOYER')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'FACULTY')")
     @Operation(summary = "Generate AI score and insights for a specific student")
     public ResponseEntity<AiService.AiScoreResponse> getScoreForStudent(@org.springframework.web.bind.annotation.PathVariable String studentId) {
         return ResponseEntity.ok(aiService.generateScoreForStudent(studentId));

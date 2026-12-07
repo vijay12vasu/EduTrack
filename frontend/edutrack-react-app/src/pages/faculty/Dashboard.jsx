@@ -39,6 +39,7 @@ export default function FacultyDashboard() {
   
   const [students, setStudents] = useState([])
   const [loadingStudents, setLoadingStudents] = useState(true)
+  const [showAllStudents, setShowAllStudents] = useState(false)
 
   useEffect(() => {
     if (!token) return
@@ -197,7 +198,11 @@ export default function FacultyDashboard() {
      <Card className="p-6 border-slate-200/60 shadow-sm">
             <div className="flex items-center justify-between mb-5">
        <h3 className="text-base font-bold text-slate-900 dark:text-white ">Assigned Students</h3>
-              <Button variant="link" size="sm" onClick={() => navigate('/faculty/students')}>View All</Button>
+              {students.length > 4 && (
+                <Button variant="link" size="sm" onClick={() => setShowAllStudents(s => !s)}>
+                  {showAllStudents ? 'Show Less' : 'View All'}
+                </Button>
+              )}
             </div>
 
             {loadingStudents ? (
@@ -216,7 +221,7 @@ export default function FacultyDashboard() {
        <div className="text-center py-6 text-slate-500 dark:text-slate-400 text-sm font-medium">No assigned students.</div>
             ) : (
               <div className="space-y-3">
-                {students.slice(0, 4).map((student) => (
+                {(showAllStudents ? students : students.slice(0, 4)).map((student) => (
                   <div 
                     key={student.id} 
                     onClick={() => navigate(`/faculty/students/${student.id}`)}

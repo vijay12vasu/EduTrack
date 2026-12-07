@@ -110,7 +110,7 @@ export default function ActivityDetailsModal({ open, onClose, activity, onViewCe
               
               <div className="flex flex-col">
                 <span className="text-[10px] font-bold text-slate-400 uppercase">Activity Date</span>
-                <span className="text-sm font-semibold text-slate-900 dark:text-white">{new Date(activity.activityDate).toLocaleDateString()}</span>
+                <span className="text-sm font-semibold text-slate-900 dark:text-white">{new Date(activity.date || activity.activityDate).toLocaleDateString()}</span>
               </div>
 
               {activity.verifierName && (
@@ -127,16 +127,16 @@ export default function ActivityDetailsModal({ open, onClose, activity, onViewCe
 
           <div className="bg-indigo-50/50 dark:bg-indigo-900/10 rounded-xl p-4 border border-indigo-100 dark:border-indigo-800/30">
             <h3 className="text-xs font-bold text-indigo-400 uppercase tracking-wider mb-3">Evidence</h3>
-            {activity.certificateReference ? (
+            {(activity.certificate || activity.certificateReference) ? (
               <div className="space-y-3">
                 <div className="flex items-center gap-2 overflow-hidden">
                   <FileText size={16} className="text-indigo-500 shrink-0" />
                   <span className="text-xs font-bold text-slate-700 dark:text-slate-300 truncate">
-                    {activity.certificateReference.split('/').pop() || 'certificate.pdf'}
+                    {(activity.certificate || activity.certificateReference).split('/').pop() || 'certificate.pdf'}
                   </span>
                 </div>
                 <Button 
-                  onClick={() => onViewCertificate?.(activity.certificateReference)} 
+                  onClick={() => onViewCertificate?.(activity.certificate || activity.certificateReference)} 
                   className="w-full bg-indigo-600 hover:bg-indigo-700 text-white h-9 text-xs shadow-sm flex items-center justify-center gap-2"
                 >
                   <FileSearch size={14} /> View Document

@@ -2,23 +2,37 @@ spring:
   application:
     name: activity-service
 
-  data:
-    mongodb:
-      uri: mongodb://localhost:27017/test
+  mongodb:
+    uri: ${MONGODB_URI:mongodb://localhost:27017/edutrack}
+
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
 
 server:
-  port: 8082
+  port: ${ACTIVITY_SERVICE_PORT:8082}
 
 eureka:
   client:
     service-url:
-      defaultZone: http://localhost:8761/eureka
+      defaultZone: ${EUREKA_URI:http://localhost:8761/eureka}
+
+ml:
+  service:
+    url: ${ML_SERVICE_URL:http://localhost:8000}
+
+file:
+  upload-dir: ${FILE_UPLOAD_DIR:uploads}
 
 management:
   endpoints:
     web:
       exposure:
-        include: "*"
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
 
 springdoc:
   swagger-ui:
@@ -28,8 +42,5 @@ springdoc:
 
 app:
   jwt:
-    # MUST be the exact same secret configured in user-service, since this
-    # service only verifies signatures issued there — it never issues tokens.
-    # Override via env var in real deployments: JWT_SECRET must be a
-    # Base64 or plain string of at least 32 bytes for HS256.
-    secret: ${JWT_SECRET:this-is-a-very-long-secret-key-for-local-development-only-123456}
+    # Must match the required JWT_SECRET used by user-service.
+    secret: ${JWT_SECRET}

@@ -77,13 +77,14 @@ export default function SharedProfile() {
     )
   }
 
+  const normalizeStatus = (s) => s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : 'Pending'
   const isStudent = userProfile.role === 'STUDENT'
-  const verified = activities.filter(a => a.status === 'Verified')
-  const pending = activities.filter(a => a.status === 'Pending')
-  const rejected = activities.filter(a => a.status === 'Rejected')
+  const verified = activities.filter(a => a.status?.toUpperCase() === 'VERIFIED')
+  const pending = activities.filter(a => a.status?.toUpperCase() === 'PENDING')
+  const rejected = activities.filter(a => a.status?.toUpperCase() === 'REJECTED')
 
   const goBack = () => {
-    if (currentUserRole === 'admin') navigate('/admin/dashboard') // or /admin/students which is renamed to /admin/users visually
+    if (currentUserRole === 'admin') navigate('/admin/students')
     else if (currentUserRole === 'faculty') navigate('/faculty/dashboard')
     else if (currentUserRole === 'employer') navigate('/employer/verified-profiles')
     else navigate(-1)
@@ -136,10 +137,10 @@ export default function SharedProfile() {
       <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-4">AI Score</h3>
             {aiScore ? (
               <div className="flex flex-col items-center justify-center py-4">
-                <div className="text-5xl font-extrabold text-blue-600 mb-2">{aiScore.score}</div>
+                <div className="text-5xl font-extrabold text-blue-600 mb-2">{aiScore.overallScore ?? aiScore.score}</div>
         <div className="text-sm text-slate-500 dark:text-slate-400 font-medium">Out of 100</div>
         <p className="mt-4 text-sm text-slate-600 dark:text-slate-400 text-center leading-relaxed">
-                  {aiScore.summary}
+                  {aiScore.scoreExplanation || aiScore.summary}
                 </p>
               </div>
             ) : (
@@ -184,8 +185,8 @@ export default function SharedProfile() {
                   <Tr key={a.id} striped={i % 2 === 1}>
                     <Td bold>{a.title || a.activity}</Td>
                     <Td>{a.category}</Td>
-                    <Td>{formatDate(a.date)}</Td>
-                    <Td><Badge status={a.status} /></Td>
+                    <Td>{formatDate(a.activityDate || a.date)}</Td>
+                    <Td><Badge status={normalizeStatus(a.status)} /></Td>
                   </Tr>
                 ))}
               </Table>

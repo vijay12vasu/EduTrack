@@ -1,6 +1,9 @@
 package com.edutrack.activityservice.service;
 
 import java.util.List;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.ArrayList;
 
 import org.springframework.stereotype.Service;
 
@@ -11,19 +14,24 @@ import com.edutrack.activityservice.dto.request.CreateActivityRequest;
 import com.edutrack.activityservice.dto.request.RejectActivityRequest;
 import com.edutrack.activityservice.dto.request.UpdateActivityRequest;
 import com.edutrack.activityservice.dto.response.ActivitySummaryResponse;
+import com.edutrack.activityservice.dto.response.EmployerStudentProfileResponse;
+import com.edutrack.activityservice.dto.response.EmployerStudentSummaryResponse;
 import com.edutrack.activityservice.exception.ActivityNotFoundException;
 import com.edutrack.activityservice.exception.ForbiddenActivityActionException;
 import com.edutrack.activityservice.exception.InvalidActivityStateException;
 import com.edutrack.activityservice.repository.ActivityRepository;
+import com.edutrack.activityservice.repository.StoredFileRepository;
 import com.edutrack.activityservice.security.AuthenticatedUser;
 
 @Service
 public class ActivityService {
 
     private final ActivityRepository activityRepository;
+    private final StoredFileRepository storedFileRepository;
 
-    public ActivityService(ActivityRepository activityRepository) {
+    public ActivityService(ActivityRepository activityRepository, StoredFileRepository storedFileRepository) {
         this.activityRepository = activityRepository;
+        this.storedFileRepository = storedFileRepository;
     }
 
     // ---------------------------------------------------------------
@@ -32,6 +40,7 @@ public class ActivityService {
 
     /** Creates a new submission. studentId/name/email come from the token, never the request body. */
     public Activity create(CreateActivityRequest request, AuthenticatedUser student) {
+        requireOwnedUpload(request.certificateReference(), student.id());
         if (activityRepository.existsByStudentIdAndTitleAndCategory(student.id(), request.title(), request.category())) {
             throw new InvalidActivityStateException("You have already submitted an activity with this title and category.");
         }
@@ -84,6 +93,10 @@ public class ActivityService {
         Activity activity = findById(id);
         requireOwner(activity, student);
 
+        if (!java.util.Objects.equals(activity.getCertificateReference(), request.certificateReference())) {
+            requireOwnedUpload(request.certificateReference(), student.id());
+        }
+
         if (activity.getStatus() == ActivityStatus.VERIFIED) {
             throw new InvalidActivityStateException("VERIFIED activities cannot be edited.");
         }
@@ -134,6 +147,15 @@ public class ActivityService {
     private void requireOwner(Activity activity, AuthenticatedUser student) {
         if (!activity.getStudentId().equals(student.id())) {
             throw new ForbiddenActivityActionException("You do not own this activity record");
+        }
+    }
+
+    private void requireOwnedUpload(String fileReference, String studentId) {
+        boolean ownedUpload = storedFileRepository.findById(fileReference)
+                .map(file -> studentId.equals(file.getOwnerId()))
+                .orElse(false);
+        if (!ownedUpload) {
+            throw new ForbiddenActivityActionException("The uploaded certificate is not owned by this student.");
         }
     }
 
@@ -213,5 +235,42 @@ public class ActivityService {
         long verified = activityRepository.countByStatus(ActivityStatus.VERIFIED);
         long rejected = activityRepository.countByStatus(ActivityStatus.REJECTED);
         return new ActivitySummaryResponse(total, pending, verified, rejected);
+    }
+
+    /** Returns one minimal directory entry per student with at least one verified record. */
+    public List<EmployerStudentSummaryResponse> findEmployerProfiles() {
+        Map<String, List<Activity>> byStudent = new LinkedHashMap<>();
+        for (Activity activity : activityRepository.findByStatus(ActivityStatus.VERIFIED)) {
+            if (activity.getStudentId() != null) {
+                byStudent.computeIfAbsent(activity.getStudentId(), ignored -> new ArrayList<>()).add(activity);
+            }
+        }
+
+        return byStudent.values().stream()
+                .map(records -> EmployerStudentSummaryResponse.from(records.getFirst(), records.size()))
+                .toList();
+    }
+
+    /** Resolves a profile only through an existing verified activity reference. */
+    public EmployerStudentProfileResponse findEmployerProfile(String profileReference) {
+        Activity reference = findVerifiedEmployerReference(profileReference);
+
+        List<Activity> verified = activityRepository.findByStudentIdAndStatus(
+                reference.getStudentId(), ActivityStatus.VERIFIED);
+        if (verified.isEmpty()) {
+            throw new ActivityNotFoundException(profileReference);
+        }
+        return EmployerStudentProfileResponse.from(verified);
+    }
+
+    /** Internal lookup used only after an employer supplies a verified activity reference. */
+    public String findVerifiedStudentIdForEmployer(String profileReference) {
+        return findVerifiedEmployerReference(profileReference).getStudentId();
+    }
+
+    private Activity findVerifiedEmployerReference(String profileReference) {
+        return activityRepository.findById(profileReference)
+                .filter(a -> a.getStatus() == ActivityStatus.VERIFIED && a.getStudentId() != null)
+                .orElseThrow(() -> new ActivityNotFoundException(profileReference));
     }
 }

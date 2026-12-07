@@ -77,7 +77,13 @@ export default function ManageStudents() {
 
       if (!res.ok) {
         const text = await res.text()
-        throw new Error(text || 'Failed to create user')
+        let msg = 'Failed to create user'
+        try {
+          msg = JSON.parse(text)?.message || msg
+        } catch {
+          if (text) msg = text
+        }
+        throw new Error(msg)
       }
 
       setOpen(false)

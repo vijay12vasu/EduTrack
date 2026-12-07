@@ -87,7 +87,7 @@ export default function Settings() {
             </div>
             <div>
        <h3 className="text-lg font-bold text-slate-900 dark:text-white ">Platform Settings</h3>
-       <p className="text-sm text-slate-500 dark:text-slate-400 ">Configure global parameters and feature toggles.</p>
+       <p className="text-sm text-slate-500 dark:text-slate-400 ">Configure institutional policy metadata (core security controls like JWT and 5 MB upload limits remain enforced at service boundaries).</p>
             </div>
           </div>
           

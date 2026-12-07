@@ -1,7 +1,5 @@
 import { Link } from 'react-router-dom'
-import { GraduationCap, ShieldCheck, Trophy, BrainCircuit } from 'lucide-react'
-import { Input } from '../../components/ui/Input'
-import Button from '../../components/ui/Button'
+import { GraduationCap, ShieldCheck } from 'lucide-react'
 
 export default function ResetPassword() {
   return (
@@ -75,30 +73,28 @@ export default function ResetPassword() {
           </div>
 
           <div className="mb-[clamp(1.5rem,4vh,2.5rem)]">
-      <h2 className="text-[clamp(1.5rem,2.5vw,1.75rem)] font-extrabold text-slate-900 dark:text-white mb-[clamp(0.25rem,1vh,0.625rem)] tracking-tight">Reset Password</h2>
-      <p className="text-sm font-medium text-slate-500 dark:text-slate-400 ">
-              Enter your registered email to receive reset instructions.
+      <h2 className="text-[clamp(1.5rem,2.5vw,1.75rem)] font-extrabold text-slate-900 dark:text-white mb-[clamp(0.25rem,1vh,0.625rem)] tracking-tight">Password Reset</h2>
+      <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
+              Account recovery is managed by your institution.
             </p>
           </div>
 
-          <form className="flex flex-col gap-[clamp(1rem,2.5vh,1.25rem)]" onSubmit={(e) => e.preventDefault()}>
-            <Input 
-              label="Email address" 
-              type="email" 
-              placeholder="student@example.com" 
-    className="bg-white dark:bg-slate-900 hover:bg-slate-50/50"
-            />
-
-            <Button type="submit" className="w-full h-[clamp(2.75rem,6vh,3rem)] text-[15px] shadow-sm tracking-wide mt-2">
-              Send Reset Link
-            </Button>
-
-            <div className="text-center mt-4">
-              <Link to="/login" className="text-sm font-bold text-indigo-600 hover:text-indigo-700 dark:text-indigo-400 dark:hover:text-indigo-300 transition-colors">
-                Back to Sign in
-              </Link>
+          <div className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-3 mb-6">
+            <div className="flex items-center gap-2.5 text-slate-900 dark:text-white font-bold text-sm">
+              <ShieldCheck size={18} className="text-indigo-600 dark:text-indigo-400 shrink-0" />
+              Contact your institution Admin for password reset
             </div>
-          </form>
+            <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+              Self-service email password reset is disabled for security. Please contact your EduTrack institution administrator to reset or re-provision your credentials.
+            </p>
+          </div>
+
+          <Link
+            to="/login"
+            className="inline-flex items-center justify-center w-full h-[clamp(2.75rem,6vh,3rem)] rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[15px] font-bold shadow-sm tracking-wide transition-colors"
+          >
+            Back to Sign in
+          </Link>
 
         </div>
       </div>

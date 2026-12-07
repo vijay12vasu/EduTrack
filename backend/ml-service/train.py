@@ -90,10 +90,13 @@ def train_model():
     print(f"MAE: {mae:.4f}")
     print(f"RMSE: {rmse:.4f}")
     
-    # Save the model
-    os.makedirs('models', exist_ok=True)
-    joblib.dump(model, 'models/score_predictor.joblib')
-    print("Model saved to models/score_predictor.joblib")
+    # Save the model relative to this script's directory so CWD does not matter
+    models_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "models")
+    os.makedirs(models_dir, exist_ok=True)
+    model_file = os.path.join(models_dir, "score_predictor.joblib")
+    joblib.dump(model, model_file)
+    print(f"Model saved to {model_file}")
+    return model
 
 if __name__ == "__main__":
     train_model()

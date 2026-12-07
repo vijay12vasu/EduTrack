@@ -1,20 +1,36 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import DashboardLayout from '../../layouts/DashboardLayout'
 import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
 import { Input } from '../../components/ui/Input'
-import { useAchievements } from '../../context/AchievementContext'
 import { useAuth } from '../../context/AuthContext'
 import { Search, UserCheck, Download, Award, BrainCircuit, ShieldCheck, User } from 'lucide-react'
 
 export default function VerifyStudent() {
-  const { achievements, getCertificateUrl } = useAchievements()
   const { token } = useAuth()
+  const [profiles, setProfiles] = useState([])
   const [query, setQuery] = useState('')
   const [result, setResult] = useState(null)
   const [error, setError] = useState('')
   const [loadingScore, setLoadingScore] = useState(false)
   const [showFullProfile, setShowFullProfile] = useState(false)
+
+  useEffect(() => {
+    if (!token) return
+    let cancelled = false
+    fetch('/api/activities/employer/profiles', {
+      headers: { Authorization: `Bearer ${token}` },
+      cache: 'no-store'
+    })
+      .then(res => (res.ok ? res.json() : []))
+      .then(data => {
+        if (!cancelled) setProfiles(Array.isArray(data) ? data : [])
+      })
+      .catch(() => {
+        if (!cancelled) setProfiles([])
+      })
+    return () => { cancelled = true }
+  }, [token])
 
   const handleSearch = async (e) => {
     e.preventDefault()
@@ -24,50 +40,50 @@ export default function VerifyStudent() {
 
     if (!query.trim()) return
 
-    // Search through verified achievements for the student
-    const studentActs = achievements.filter(
-      a => 
-        (a.studentEmail && a.studentEmail.toLowerCase().includes(query.toLowerCase())) ||
-        (a.studentName && a.studentName.toLowerCase().includes(query.toLowerCase())) ||
-        (a.studentId && a.studentId.toLowerCase().includes(query.toLowerCase()))
+    const match = profiles.find(
+      p => p.fullName && p.fullName.toLowerCase().includes(query.trim().toLowerCase())
     )
 
-    if (studentActs.length === 0) {
+    if (!match?.profileReference) {
       setError('No verified profile found for this student. They may not exist or have no approved records.')
       return
     }
 
-    const first = studentActs[0]
-    const studentId = first.studentId
-    
-    let aiScore = 0
-    if (studentId) {
-       setLoadingScore(true)
-       try {
-         const res = await fetch(`/api/activities/ai/score/${studentId}`, {
-           headers: { Authorization: `Bearer ${token}` }
-         })
-         if (res.ok) {
-            const data = await res.json()
-            aiScore = data.overallScore || 0
-         }
-       } catch (err) {
-         console.error(err)
-       } finally {
-         setLoadingScore(false)
-       }
-    }
+    const encodedRef = encodeURIComponent(match.profileReference)
+    setLoadingScore(true)
+    try {
+      const [profileRes, scoreRes] = await Promise.all([
+        fetch(`/api/activities/employer/profiles/${encodedRef}`, {
+          headers: { Authorization: `Bearer ${token}` },
+          cache: 'no-store'
+        }),
+        fetch(`/api/activities/employer/profiles/${encodedRef}/score`, {
+          headers: { Authorization: `Bearer ${token}` },
+          cache: 'no-store'
+        })
+      ])
 
-    setResult({
-      name: first.studentName || 'Unknown Name',
-      regNo: first.studentId || first.studentEmail || 'Unknown ID',
-      department: 'N/A', // Not stored in activity
-      institution: 'EduTrack Institution',
-      verifiedActivities: studentActs.length,
-      activitiesList: studentActs,
-      aiScore: aiScore,
-      latestCertificate: studentActs.find(a => a.certificate)?.certificate
-    })
+      if (!profileRes.ok) {
+        throw new Error('Unable to load verified student profile.')
+      }
+
+      const profileData = await profileRes.json()
+      const verifiedList = Array.isArray(profileData.verifiedAchievements) ? profileData.verifiedAchievements : []
+      const scoreData = scoreRes.ok ? await scoreRes.json() : null
+
+      setResult({
+        name: profileData.fullName || match.fullName || 'Student',
+        institution: 'EduTrack Institution',
+        verifiedActivities: verifiedList.length,
+        activitiesList: verifiedList,
+        aiScore: scoreData?.overallScore ?? 0,
+        latestCertificate: verifiedList.find(a => a.certificateReference)?.certificateReference
+      })
+    } catch (err) {
+      setError(err.message || 'Unable to verify student records.')
+    } finally {
+      setLoadingScore(false)
+    }
   }
 
   const handleDownload = async () => {
@@ -99,7 +115,7 @@ export default function VerifyStudent() {
             </div>
             <div>
        <h3 className="text-lg font-bold text-slate-900 dark:text-white ">Student Lookup</h3>
-       <p className="text-sm text-slate-500 dark:text-slate-400 ">Search by name, email, or institutional ID</p>
+       <p className="text-sm text-slate-500 dark:text-slate-400 ">Search verified records by student name</p>
             </div>
           </div>
         </div>
@@ -107,7 +123,7 @@ export default function VerifyStudent() {
           <form onSubmit={handleSearch} className="flex flex-col sm:flex-row gap-4 items-start">
             <div className="flex-1 w-full">
               <Input
-                placeholder="e.g. John Doe, CS2023001, john@student.edu"
+                placeholder="Enter a student name"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 className="w-full"
@@ -136,7 +152,7 @@ export default function VerifyStudent() {
                 </div>
                 <div className="space-y-1">
          <h2 className="text-2xl font-extrabold text-slate-900 dark:text-white ">{result.name}</h2>
-         <p className="text-slate-500 font-medium">ID: <span className="text-slate-700 dark:text-slate-300 ">{result.regNo}</span></p>
+         <p className="text-slate-500 font-medium">Verified profile</p>
          <p className="text-slate-500 font-medium">Institution: <span className="text-slate-700 dark:text-slate-300 font-bold">{result.institution}</span></p>
                 </div>
               </div>
@@ -205,7 +221,7 @@ export default function VerifyStudent() {
                         {act.category}
                       </span>
                     </td>
-                    <td className="px-6 py-4 text-slate-500">{new Date(act.date).toLocaleDateString()}</td>
+                    <td className="px-6 py-4 text-slate-500">{new Date(act.activityDate || act.date).toLocaleDateString()}</td>
                     <td className="px-6 py-4">
                       <span className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400 border border-emerald-100/50 dark:border-emerald-500/20">
                         VERIFIED

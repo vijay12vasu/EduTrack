@@ -21,17 +21,31 @@ export default function AdminReports() {
 
   const handleGenerate = async () => {
     setError('')
+    if (range.from && range.to && range.from > range.to) {
+      setError('From Date cannot be after To Date.')
+      return
+    }
     setLoading(true)
     try {
-      const res = await fetch('/api/activities/reports/admin', {
+      const params = new URLSearchParams({ type: selected })
+      if (range.from) params.set('from', range.from)
+      if (range.to) params.set('to', range.to)
+
+      const res = await fetch(`/api/activities/reports/admin?${params.toString()}`, {
         headers: { Authorization: `Bearer ${token}` }
       })
       if (!res.ok) throw new Error('Failed to fetch admin report')
-      
+
       const blob = await res.blob()
       const url = URL.createObjectURL(blob)
-      window.open(url, '_blank')
-    } catch (e) {
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `EduTrack_Admin_Report_${selected}.pdf`
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      URL.revokeObjectURL(url)
+    } catch {
       setError('Unable to generate report. Make sure you have proper access.')
     } finally {
       setLoading(false)

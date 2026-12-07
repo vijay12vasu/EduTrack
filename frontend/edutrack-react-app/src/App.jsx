@@ -31,6 +31,7 @@ import Settings from './pages/admin/Settings'
 
 import VerifyStudent from './pages/employer/VerifyStudent'
 import VerifiedProfiles from './pages/employer/VerifiedProfiles'
+import EmployerStudentProfile from './pages/employer/EmployerStudentProfile'
 import AboutEduTrack from './pages/employer/AboutEduTrack'
 import RecruiterProfile from './pages/employer/Profile'
 
@@ -77,7 +78,7 @@ function AppRoutes() {
       {/* Employer */}
       <Route path="/employer/verify-student" element={<ProtectedRoute allow={['employer']}><VerifyStudent /></ProtectedRoute>} />
       <Route path="/employer/verified-profiles" element={<ProtectedRoute allow={['employer']}><VerifiedProfiles /></ProtectedRoute>} />
-      <Route path="/employer/students/:id" element={<ProtectedRoute allow={['employer']}><SharedProfile /></ProtectedRoute>} />
+      <Route path="/employer/students/:profileReference" element={<ProtectedRoute allow={['employer']}><EmployerStudentProfile /></ProtectedRoute>} />
       <Route path="/employer/about" element={<ProtectedRoute allow={['employer']}><AboutEduTrack /></ProtectedRoute>} />
       <Route path="/employer/profile" element={<ProtectedRoute allow={['employer']}><RecruiterProfile /></ProtectedRoute>} />
 

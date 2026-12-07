@@ -49,7 +49,7 @@ public class FileController {
     }
 
     @PostMapping
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("hasAuthority('ROLE_STUDENT')")
     @Operation(summary = "Upload a file and get its ID")
     public ResponseEntity<String> upload(@RequestParam("file") MultipartFile file,
                                          @AuthenticationPrincipal AuthenticatedUser user) {
@@ -90,38 +90,43 @@ public class FileController {
     @Operation(summary = "Download a file by ID")
     public ResponseEntity<Resource> download(@PathVariable String id,
                                              @AuthenticationPrincipal AuthenticatedUser user) {
-        Resource resource = fileService.getFile(id);
-        if (resource == null) {
+        List<Activity> activities = activityRepository.findByCertificateReference(id);
+        if (activities.isEmpty()) {
             return ResponseEntity.notFound().build();
         }
 
-        // Authorization Check
-        boolean authorized = false;
+        var uploadedBy = fileService.findOwnerId(id);
+        if (uploadedBy.isPresent() && activities.stream().noneMatch(a -> uploadedBy.get().equals(a.getStudentId()))) {
+            return ResponseEntity.notFound().build();
+        }
+
+        // Authorization requires a persisted activity association before resolving any file path.
+        boolean authorized;
         String role = user.role();
-        
+
         if ("ADMIN".equals(role)) {
             authorized = true;
         } else {
-            List<Activity> activities = activityRepository.findByCertificateReference(id);
             if ("STUDENT".equals(role)) {
-                if (activities.stream().anyMatch(a -> user.id().equals(a.getStudentId()))) {
-                    authorized = true;
-                }
+                authorized = uploadedBy.map(user.id()::equals).orElse(true)
+                        && activities.stream().anyMatch(a -> user.id().equals(a.getStudentId()));
             } else if ("FACULTY".equals(role)) {
                 // Faculty can access files for activities they need to verify (which is any pending activity, or activities they have already verified)
-                if (!activities.isEmpty()) {
-                    authorized = true; 
-                }
+                authorized = true;
             } else if ("EMPLOYER".equals(role)) {
-                boolean isVerified = activities.stream().anyMatch(a -> a.getStatus() == ActivityStatus.VERIFIED);
-                if (isVerified) {
-                    authorized = true;
-                }
+                authorized = activities.stream().anyMatch(a -> a.getStatus() == ActivityStatus.VERIFIED);
+            } else {
+                authorized = false;
             }
         }
 
         if (!authorized) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
+
+        Resource resource = fileService.getFile(id);
+        if (resource == null) {
+            return ResponseEntity.notFound().build();
         }
 
         try {
