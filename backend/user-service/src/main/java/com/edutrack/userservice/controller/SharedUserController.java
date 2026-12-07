@@ -15,7 +15,7 @@ import com.edutrack.userservice.service.UserService;
 
 @RestController
 @RequestMapping("/api/users/shared")
-@PreAuthorize("hasAnyRole('ADMIN', 'FACULTY', 'EMPLOYER')")
+@PreAuthorize("hasAnyRole('ADMIN', 'FACULTY')")
 public class SharedUserController {
 
     private final UserService userService;
@@ -30,11 +30,7 @@ public class SharedUserController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<UserResponse> getUser(@PathVariable String id, @org.springframework.security.core.annotation.AuthenticationPrincipal com.edutrack.userservice.security.AuthenticatedUser auth) {
-        UserResponse target = userService.getCurrentUser(id);
-        if ("EMPLOYER".equals(auth.role()) && target.role() != Role.STUDENT) {
-            return org.springframework.http.ResponseEntity.status(403).build();
-        }
-        return ResponseEntity.ok(target);
+    public ResponseEntity<UserResponse> getUser(@PathVariable String id) {
+        return ResponseEntity.ok(userService.getCurrentUser(id));
     }
 }

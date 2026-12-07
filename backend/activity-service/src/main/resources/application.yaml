@@ -18,7 +18,10 @@ management:
   endpoints:
     web:
       exposure:
-        include: "*"
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
 
 springdoc:
   swagger-ui:
@@ -28,8 +31,5 @@ springdoc:
 
 app:
   jwt:
-    # MUST be the exact same secret configured in user-service, since this
-    # service only verifies signatures issued there — it never issues tokens.
-    # Override via env var in real deployments: JWT_SECRET must be a
-    # Base64 or plain string of at least 32 bytes for HS256.
-    secret: ${JWT_SECRET:this-is-a-very-long-secret-key-for-local-development-only-123456}
+    # Must match the required JWT_SECRET used by user-service.
+    secret: ${JWT_SECRET}

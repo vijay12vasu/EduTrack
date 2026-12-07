@@ -26,10 +26,7 @@ export default function VerifyStudent() {
 
     // Search through verified achievements for the student
     const studentActs = achievements.filter(
-      a => 
-        (a.studentEmail && a.studentEmail.toLowerCase().includes(query.toLowerCase())) ||
-        (a.studentName && a.studentName.toLowerCase().includes(query.toLowerCase())) ||
-        (a.studentId && a.studentId.toLowerCase().includes(query.toLowerCase()))
+      a => a.studentName && a.studentName.toLowerCase().includes(query.trim().toLowerCase())
     )
 
     if (studentActs.length === 0) {
@@ -38,13 +35,13 @@ export default function VerifyStudent() {
     }
 
     const first = studentActs[0]
-    const studentId = first.studentId
+    const profileReference = first.id
     
     let aiScore = 0
-    if (studentId) {
+    if (profileReference) {
        setLoadingScore(true)
        try {
-         const res = await fetch(`/api/activities/ai/score/${studentId}`, {
+         const res = await fetch(`/api/activities/employer/profiles/${encodeURIComponent(profileReference)}/score`, {
            headers: { Authorization: `Bearer ${token}` }
          })
          if (res.ok) {
@@ -60,8 +57,6 @@ export default function VerifyStudent() {
 
     setResult({
       name: first.studentName || 'Unknown Name',
-      regNo: first.studentId || first.studentEmail || 'Unknown ID',
-      department: 'N/A', // Not stored in activity
       institution: 'EduTrack Institution',
       verifiedActivities: studentActs.length,
       activitiesList: studentActs,
@@ -99,7 +94,7 @@ export default function VerifyStudent() {
             </div>
             <div>
        <h3 className="text-lg font-bold text-slate-900 dark:text-white ">Student Lookup</h3>
-       <p className="text-sm text-slate-500 dark:text-slate-400 ">Search by name, email, or institutional ID</p>
+       <p className="text-sm text-slate-500 dark:text-slate-400 ">Search verified records by student name</p>
             </div>
           </div>
         </div>
@@ -107,7 +102,7 @@ export default function VerifyStudent() {
           <form onSubmit={handleSearch} className="flex flex-col sm:flex-row gap-4 items-start">
             <div className="flex-1 w-full">
               <Input
-                placeholder="e.g. John Doe, CS2023001, john@student.edu"
+                placeholder="Enter a student name"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 className="w-full"
@@ -136,7 +131,7 @@ export default function VerifyStudent() {
                 </div>
                 <div className="space-y-1">
          <h2 className="text-2xl font-extrabold text-slate-900 dark:text-white ">{result.name}</h2>
-         <p className="text-slate-500 font-medium">ID: <span className="text-slate-700 dark:text-slate-300 ">{result.regNo}</span></p>
+         <p className="text-slate-500 font-medium">Verified profile</p>
          <p className="text-slate-500 font-medium">Institution: <span className="text-slate-700 dark:text-slate-300 font-bold">{result.institution}</span></p>
                 </div>
               </div>

@@ -3,34 +3,11 @@ spring:
     name: api-gateway
   cloud:
     gateway:
-      server:
-        webflux:
-          globalcors:
-            cors-configurations:
-              '[/**]':
-                allowedOrigins: "*"
-                allowedMethods: "*"
-                allowedHeaders: "*"
-          routes:
-            - id: user-service-auth
-              uri: lb://user-service
-              predicates:
-                - Path=/api/auth/**
-            - id: user-service-users
-              uri: lb://user-service
-              predicates:
-                - Path=/api/users/**
-            - id: activity-service-activities
-              uri: lb://activity-service
-              predicates:
-                - Path=/api/activities/**
-            - id: activity-service-files
-              uri: lb://activity-service
-              predicates:
-                - Path=/api/files/**
+
 
 server:
   port: 8080
+  address: 0.0.0.0
 
 eureka:
   client:
@@ -41,4 +18,7 @@ management:
   endpoints:
     web:
       exposure:
-        include: "*"
+        include: health,info
+  endpoint:
+    health:
+      show-details: never

@@ -57,8 +57,8 @@ public class ReportController {
     }
 
     @GetMapping("/student/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'FACULTY', 'EMPLOYER')")
-    @Operation(summary = "Generate PDF report for a specific student (For Admin/Faculty/Employer)")
+    @PreAuthorize("hasAnyRole('ADMIN', 'FACULTY')")
+    @Operation(summary = "Generate PDF report for a specific student (For Admin/Faculty)")
     public ResponseEntity<byte[]> getStudentReport(@PathVariable String id) {
         // Find one activity to get the student's name and email for the report headers
         // Realistically we'd query user-service, but since activity stores denormalized studentName/Email, we can use it.

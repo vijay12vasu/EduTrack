@@ -20,7 +20,8 @@ import com.edutrack.userservice.security.RestAuthenticationEntryPoint;
 public class SecurityConfig {
 
     private static final String[] PUBLIC_ENDPOINTS = {
-            "/actuator/**",
+            "/actuator/health",
+            "/actuator/info",
             "/api/auth/register",
             "/api/auth/login"
     };

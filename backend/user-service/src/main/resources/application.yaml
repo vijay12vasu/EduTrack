@@ -18,9 +18,12 @@ management:
   endpoints:
     web:
       exposure:
-        include: "*"
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
 
 app:
   jwt:
-    secret: ${JWT_SECRET:this-is-a-very-long-secret-key-for-local-development-only-123456}
+    secret: ${JWT_SECRET}
     access-token-expiration-ms: 86400000

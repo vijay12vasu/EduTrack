@@ -1,0 +1,9 @@
+# Test-only configuration for JUnit tests. Never packaged into production artifacts.
+# Runtime still requires JWT_SECRET via environment variable.
+app:
+  jwt:
+    secret: test-only-junit-signing-key-not-for-production-use-32chars
+
+eureka:
+  client:
+    enabled: false
