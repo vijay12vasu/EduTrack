@@ -2,9 +2,8 @@ spring:
   application:
     name: user-service
 
-  data:
-    mongodb:
-      uri: ${MONGODB_URI:mongodb://localhost:27017/edutrack}
+  mongodb:
+    uri: ${MONGODB_URI:mongodb://localhost:27017/edutrack}
 
 server:
   port: ${USER_SERVICE_PORT:8081}

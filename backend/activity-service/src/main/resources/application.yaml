@@ -2,9 +2,8 @@ spring:
   application:
     name: activity-service
 
-  data:
-    mongodb:
-      uri: ${MONGODB_URI:mongodb://localhost:27017/edutrack}
+  mongodb:
+    uri: ${MONGODB_URI:mongodb://localhost:27017/edutrack}
 
   servlet:
     multipart:
