@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useRef } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { UploadCloud, CheckCircle, Info, FileText, Activity } from 'lucide-react'
 import DashboardLayout from '../../layouts/DashboardLayout'
@@ -30,6 +30,7 @@ export default function AddAchievement() {
   const [fileName, setFileName] = useState(editActivity?.certificate ? '(Existing Document)' : null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState('')
+  const fileInputRef = useRef(null)
 
   const handleDrop = (e) => {
     e.preventDefault()
@@ -49,6 +50,7 @@ export default function AddAchievement() {
     setFileObj(null)
     setFileName(null)
     setError('')
+    if (fileInputRef.current) fileInputRef.current.value = ''
   }
 
   const handleSubmit = async (e) => {
@@ -192,6 +194,7 @@ export default function AddAchievement() {
               )}
 
               <input
+                ref={fileInputRef}
                 type="file"
                 accept=".pdf,.jpg,.jpeg,.png"
                 className="hidden"

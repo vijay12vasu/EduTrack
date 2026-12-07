@@ -11,3 +11,12 @@ eureka:
     fetch-registry: false
   server:
     enable-self-preservation: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
