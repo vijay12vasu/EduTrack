@@ -1,6 +1,8 @@
-# Test artifacts and logs
+# Test artifacts, logs, and runtime data
 *.pdf
 *.log
+logs/
+uploads/
 scratch/
 test-results/
 playwright-report/
@@ -13,24 +15,23 @@ credentials
 *.key
 *.pem
 
-# Dependencies
+# Dependencies and build outputs
 node_modules/
+.venv/
 venv/
 target/
+dist/
+__pycache__/
+*.py[cod]
 
 # IDE
 .idea/
 .vscode/
+.metadata/
 *.iml
 
-# OS
+# OS & Temp
 .DS_Store
-uploads/
-
-
-# Added by cleanup
-__pycache__/
-dist/
-.metadata/
+Thumbs.db
 *.bak
 *.tmp
